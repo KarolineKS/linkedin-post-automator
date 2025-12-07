@@ -1,0 +1,19 @@
+[project]
+name = "linkedin-post-automator"
+version = "0.1.0"
+description = "Automação de posts para LinkedIn usando Agno e Google Gemini"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "agno>=0.1.0",
+    "python-dotenv>=1.0.0",
+    "google-genai>=0.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "black>=23.0.0",
+    "ruff>=0.1.0",
+]
+
