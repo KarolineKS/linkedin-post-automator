@@ -2,16 +2,36 @@
 
 ## Objetivo do Projeto
 
-Este projeto é um **microserviço em Python utilizando FastAPI** que integra o modelo de Inteligência Artificial **Google Gemini** para gerar posts profissionais para LinkedIn. A aplicação implementa a **Trilha A - Assistente LLM**, criando um assistente especializado em criação de conteúdo profissional para redes sociais.
+Este projeto é um **microserviço em Python** construído com **FastAPI** e o **framework Agno**, que integra o modelo de IA **Google Gemini** para automatizar a geração de posts profissionais para o LinkedIn. Ele faz parte da **Trilha A - Assistente LLM**, entregando um assistente completo e especializado para criação e publicação de conteúdo de alto nível em redes sociais.
 
-O assistente é capaz de:
-- Gerar posts profissionais e engajadores para LinkedIn
-- Pesquisar informações atualizadas na web usando DuckDuckGo
-- Transcrever áudio para texto e usar como contexto para posts
-- Incluir hashtags relevantes automaticamente
-- Processar imagens e incorporá-las nos posts
+A grande diferença e inovação do projeto está na **arquitetura baseada em agentes**, utilizando o Agno Framework, que permite compor e orquestrar agentes inteligentes especializados e ferramentas (tools) de maneira modular e escalável. Isso garante máxima flexibilidade para incorporar diferentes capacidades, além de clareza e separação de responsabilidades.
 
-A API é totalmente funcional, bem documentada com Swagger automático, possui tratamento de erros e retorna respostas estruturadas em JSON.
+As principais capacidades do sistema são:
+- Gerar textos de posts profissionais e engajadores para LinkedIn usando LLM (Google Gemini)
+- Pesquisar informações recentes na web de forma autônoma por meio de agentes com integração DuckDuckGo
+- Transcrever áudios gravados pelo usuário para texto, aplicando o resultado na geração dos posts
+- Incluir automaticamente hashtags relevantes ao contexto do post
+- Processar imagens para incorporar nos posts, enriquecendo o conteúdo
+- Sistema pronto para expansão, permitindo a inclusão de novos agentes e ferramentas
+
+A API segue boas práticas de desenvolvimento: é bem documentada (Swagger), validada com Pydantic, possui tratamento estruturado de erros e responde sempre em JSON.
+
+---
+
+## 🏗️ Arquitetura baseada em Agentes — Como funciona?
+
+O **Agno Framework** é o núcleo da nossa arquitetura: ele oferece primitives para construção de agentes inteligentes e times de agentes (teams), cada um responsável por uma habilidade específica, e a fácil integração de ferramentas externas (tools):
+
+- **Agentes:** Cada capacidade central do sistema é encapsulada em um agente Agno:
+  - **PostAgent**: responsável pela geração dos textos de post, utilizando LLM Gemini;
+  - **SearchAgent**: realiza pesquisas na web e coleta informações contextuais com DuckDuckGoTools;
+  - **TranscriptionAgent**: transcreve áudios recebidos para texto via reconhecimento de fala;
+- **Team:** Os agentes podem ser coordenados por "teams" que orquestram as chamadas entre eles para cumprir tarefas mais complexas (ex: gerar um post a partir de um áudio e pesquisas).
+- **Ferramentas (Tools):** Cada agente pode acionar ferramentas externas, como APIs de busca, transcrição, enriquecimento de texto, manipulação de imagens, agregando diferentes fontes de informação e capacidade de ação.
+
+Essa arquitetura desacoplada facilita atualizar, trocar agentes, adicionar novos comportamentos e escalar funcionalidades sem impactar o restante da aplicação.
+
+---
 
 ## 🚀 Instalação
 
@@ -225,110 +245,109 @@ Você também pode usar o arquivo `api-tests.http` incluído no projeto com exte
 
 ```
 linkedin-post-automator/
-├── main.py                      # Entry point da aplicação
+├── main.py                        # Entry point da aplicação
 ├── app/
-│   ├── app.py                   # Factory da aplicação FastAPI
-│   ├── config.py                # Configurações centralizadas
+│   ├── app.py                     # Factory da aplicação FastAPI
+│   ├── config.py                  # Configurações centralizadas
 │   ├── api/
-│   │   ├── __init__.py          # Configuração do router da API
-│   │   ├── models.py             # Modelos Pydantic (validação e documentação)
-│   │   ├── posts.py              # Rotas relacionadas a posts
-│   │   └── tools.py              # Rotas de ferramentas (busca, transcrição)
+│   │   ├── __init__.py            # Configuração do router da API
+│   │   ├── models.py              # Modelos Pydantic (validação e documentação)
+│   │   ├── posts.py               # Rotas relacionadas a posts
+│   │   └── tools.py               # Rotas de ferramentas (busca, transcrição)
 │   ├── templates/
-│   │   └── index.html            # Interface web
+│   │   └── index.html             # Interface web
 │   └── static/
 │       ├── css/
-│       │   └── style.css         # Estilos
+│       │   └── style.css          # Estilos
 │       └── js/
-│           └── app.js            # JavaScript da interface
-├── agents/                       # Agentes Agno especializados
+│           └── app.js             # JavaScript da interface
+├── agents/                        # Agentes Agno especializados
 │   ├── __init__.py
-│   ├── search_agent.py           # Agente de busca (DuckDuckGoTools)
-│   ├── post_agent.py             # Agente para gerar posts
-│   └── transcription_agent.py    # Agente para transcrever áudio
-├── teams/                        # Teams para coordenar agentes
-│   └── post_team.py              # Team para coordenação de agentes
-├── .env.example                  # Exemplo de variáveis de ambiente
-├── pyproject.toml                # Configuração do projeto (uv)
-├── requirements.txt              # Dependências Python
-├── api-tests.http                # Arquivo de testes HTTP
-└── README.md                     # Este arquivo
+│   ├── search_agent.py            # Agente de busca (DuckDuckGoTools)
+│   ├── post_agent.py              # Agente para gerar posts
+│   └── transcription_agent.py     # Agente para transcrever áudio
+├── teams/                         # Times para coordenar agentes
+│   └── post_team.py               # Time de geração de conteúdo
+├── .env.example                   # Exemplo de variáveis de ambiente
+├── pyproject.toml                 # Configuração do projeto (uv)
+├── requirements.txt               # Dependências Python
+├── api-tests.http                 # Arquivo de testes HTTP
+└── README.md                      # Este arquivo
 ```
 
 ## 🔧 Configuração
 
 ### Variáveis de Ambiente
 
-| Variável | Descrição | Padrão |
-|----------|-----------|--------|
-| `GEMINI_API_KEY` | Chave da API do Google Gemini | **Obrigatório** |
-| `MODEL_ID` | ID do modelo Gemini a usar | `gemini-1.5-flash-latest` |
-| `PORT` | Porta do servidor FastAPI | `8080` |
-| `SECRET_KEY` | Chave secreta da aplicação | `dev-secret-key-change-in-production` |
+| Variável        | Descrição                             | Padrão                                |
+|-----------------|--------------------------------------|---------------------------------------|
+| `GEMINI_API_KEY`| Chave da API do Google Gemini        | **Obrigatório**                       |
+| `MODEL_ID`      | ID do modelo Gemini a usar           | `gemini-1.5-flash-latest`             |
+| `PORT`          | Porta do servidor FastAPI            | `8080`                                |
+| `SECRET_KEY`    | Chave secreta da aplicação           | `dev-secret-key-change-in-production` |
 
 ### Modelos Disponíveis
 
-O projeto usa a API do Google Gemini (serviço online gratuito):
+O projeto utiliza a API do Google Gemini (serviço online gratuito):
 
 - `gemini-1.5-flash-latest` (recomendado)
 - `gemini-1.5-pro-latest`
 - `gemini-2.0-flash-exp`
 - `gemini-2.5-flash`
 
-**Para usar modelos locais (Ollama ou HuggingFace):**
+**Para uso com modelos locais (Ollama ou HuggingFace):**
 
-Este projeto está configurado para usar a API do Gemini, mas você pode adaptá-lo para usar modelos locais:
+O Agno permite adaptar os agentes para diversos backends de LLM. Este projeto está pronto para uso da Gemini, mas pode ser adaptado para modelos locais:
 
-1. **Ollama**: Instale o Ollama e um modelo (ex: `ollama pull llama3`)
-2. **HuggingFace**: Instale transformers e carregue um modelo localmente
-3. Modifique `agents/post_agent.py` para usar o modelo local ao invés de `Gemini`
+1. **Ollama:** Instale o Ollama e um modelo local (`ollama pull llama3`)
+2. **HuggingFace:** Instale transformers e carregue um modelo localmente
+3. Modifique `agents/post_agent.py` para trocar o backend do LLM
 
-> **Nota**: A configuração atual usa a API do Gemini, que é gratuita e não requer instalação de modelos locais.
+> **Nota:** A configuração atual é otimizada para uso imediato com a API do Gemini.
 
 ## 🛠️ Tecnologias Utilizadas
 
-- **Python 3.9+** - Linguagem principal
-- **FastAPI** - Framework web moderno e rápido para APIs
-- **Uvicorn** - Servidor ASGI para FastAPI
-- **Pydantic** - Validação de dados e geração automática de documentação
-- **Agno Framework** - Framework para criação de agentes de IA
-- **Google Gemini** - Modelo de linguagem (LLM) via API
-- **DuckDuckGo Search** - Busca na web
-- **Speech Recognition** - Transcrição de áudio
-- **pydub** - Manipulação de áudio
-- **uv** - Gerenciador de pacotes Python (opcional)
+- **Python 3.9+** — Linguagem principal
+- **FastAPI** — Framework web moderno e rápido para APIs
+- **Uvicorn** — Servidor ASGI para FastAPI
+- **Pydantic** — Validação de dados e geração automática de documentação
+- **Agno Framework** — Arquitetura modular de agentes e times
+- **Google Gemini** — LLM por API
+- **DuckDuckGo Search** — Busca na web para agentes
+- **Speech Recognition** — Transcrição de áudio
+- **pydub** — Manipulação de áudio
+- **uv** — Gerenciador de dependências Python (opcional)
 
-## 🏗️ Arquitetura e Características
+## 🏗️ Detalhes da Arquitetura
 
-### Características Técnicas
+### Padrões Técnicos
 
-- ✅ **FastAPI**: Framework moderno com suporte nativo a async/await
-- ✅ **Type Hints**: Código totalmente tipado para melhor manutenibilidade e autocomplete
-- ✅ **Documentação Automática**: Swagger/OpenAPI gerado automaticamente
-- ✅ **Validação de Dados**: Pydantic valida automaticamente todas as requisições
-- ✅ **Tratamento de Erros**: Respostas de erro estruturadas e informativas
-- ✅ **Respostas JSON**: Todas as respostas são estruturadas em JSON
-- ✅ **Factory Pattern**: `app.py` usa factory function para criar a aplicação
-- ✅ **Separação de Responsabilidades**: Cada módulo tem uma responsabilidade única
-- ✅ **Agentes Especializados**: Uso do framework Agno para estruturar agentes e ferramentas
+- ✅ **FastAPI** e async/await
+- ✅ **Type Hints** e código totalmente tipado
+- ✅ **Documentação automática:** Swagger/OpenAPI
+- ✅ **Validação:** Pydantic
+- ✅ **Tratamento de erros:** customizado e JSON
+- ✅ **Factory Pattern:** app.py como factory
+- ✅ **Separação de responsabilidades:** módulos/autonomia de agentes
+- ✅ **Agno:** definição clara de agentes, times e tools para máxima expansibilidade e clareza de código
 
 ### Estrutura de Rotas
 
-- `GET /` - Interface web
-- `GET /health` - Health check
-- `POST /api/v1/posts/gerar` - Gerar post para LinkedIn
-- `POST /api/v1/tools/pesquisar` - Pesquisar informações na web
-- `POST /api/v1/tools/transcrever` - Transcrever áudio para texto
+- `GET /` — Interface web
+- `GET /health` — Health check
+- `POST /api/v1/posts/gerar` — Gera posts para LinkedIn (Team com PostAgent, SearchAgent etc)
+- `POST /api/v1/tools/pesquisar` — Pesquisa informações na web (SearchAgent)
+- `POST /api/v1/tools/transcrever` — Transcreve áudio para texto (TranscriptionAgent)
 
 ## 📝 Exemplos de Uso
 
 ### Via Interface Web
 
 1. Acesse http://localhost:8080
-2. Digite um tema ou use a busca para pesquisar informações
-3. Opcionalmente, grave um áudio descrevendo o post
+2. Digite um tema ou utilize a pesquisa de informações
+3. (Opcional) Grave um áudio com instruções para o post
 4. Clique em "Gerar Post"
-5. Copie o resultado formatado para o LinkedIn
+5. Copie para o LinkedIn
 
 ### Via API (Python)
 
@@ -360,25 +379,25 @@ Veja a seção "Como Testar Cada Rota" acima.
 ## 🐛 Troubleshooting
 
 ### Erro: "GEMINI_API_KEY não configurada"
-- Verifique se o arquivo `.env` existe e contém a chave
-- Certifique-se de que o arquivo está na raiz do projeto
-- Reinicie o servidor após criar/editar o `.env`
+- Verifique se o arquivo `.env` contém a chave correta
+- Assegure-se de que o arquivo está na raiz do projeto
+- Reinicie o servidor após editar o `.env`
 
 ### Erro: "Porta já está em uso"
-- Altere a porta no `.env`: `PORT=8081`
-- Ou pare o processo que está usando a porta:
+- Altere a porta em `.env`: `PORT=8081`
+- Ou pare o processo conflitando:
   ```bash
   lsof -ti:8080 | xargs kill
   ```
 
 ### Erro: "429 RESOURCE_EXHAUSTED" ou "quota excedida"
-- Você atingiu a cota do modelo. Tente usar `gemini-1.5-flash-latest`
-- Aguarde alguns minutos antes de tentar novamente
-- Verifique sua cota em: https://ai.dev/usage?tab=rate-limit
+- Você atingiu a cota da API. Tente `gemini-1.5-flash-latest`
+- Espere alguns minutos antes de tentar novamente
+- Verifique o uso em: https://ai.dev/usage?tab=rate-limit
 
 ### Erro: "Modelo não encontrado"
-- Verifique se o `MODEL_ID` no `.env` está correto
-- Modelos válidos: `gemini-1.5-flash-latest`, `gemini-1.5-pro-latest`, `gemini-2.0-flash-exp`
+- Confirme o `MODEL_ID` em `.env`
+- Modelos compatíveis: consulte acima
 
 ## 📚 Documentação Adicional
 
@@ -389,7 +408,7 @@ Veja a seção "Como Testar Cada Rota" acima.
 
 ## 📄 Licença
 
-Projeto educacional - Faculdade 5º Semestre - Inteligência Artificial
+Projeto educacional — Faculdade 5º Semestre — Inteligência Artificial
 
 ## 👨‍💻 Desenvolvimento
 
@@ -411,4 +430,4 @@ uv run ruff check .
 
 ---
 
-**Desenvolvido com ❤️ usando FastAPI, Agno e Google Gemini**
+**Desenvolvido com ❤️ utilizando FastAPI, Agno (framework de agentes) e Google Gemini**
