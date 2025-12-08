@@ -75,7 +75,7 @@ function updateFileList() {
         div.className = 'file-item';
         div.innerHTML = `
             <span>${iconFile} ${file.name} <small style="color: var(--color-text-muted);">(${formatFileSize(file.size)})</small></span>
-            <span class="remove-file" onclick="removerArquivo(${index})" title="Remover">${iconClose}</span>
+            <span class="remove-file" data-index="${index}" title="Remover">${iconClose}</span>
         `;
         fileList.appendChild(div);
     });
@@ -142,18 +142,44 @@ async function pesquisar() {
         
         const data = await response.json();
         if (data.success) {
-            pesquisaResultado = data.resultado;
+            // Extrai apenas o resultado da pesquisa (remove o prefixo "Baseado nas seguintes informações pesquisadas")
+            let resultadoPesquisa = data.resultado;
+            if (resultadoPesquisa.includes('Baseado nas seguintes informações pesquisadas:')) {
+                resultadoPesquisa = resultadoPesquisa.split('Baseado nas seguintes informações pesquisadas:')[1].trim();
+            }
+            if (resultadoPesquisa.includes('Crie um post profissional para o LinkedIn sobre:')) {
+                resultadoPesquisa = resultadoPesquisa.split('Crie um post profissional para o LinkedIn sobre:')[0].trim();
+            }
             
+            // Armazena o resultado da pesquisa para usar na geração do post
+            pesquisaResultado = resultadoPesquisa;
+            
+            // Preserva o tema atual e adiciona a pesquisa abaixo
             const temaAtual = temaInput.value.trim();
-            if (temaAtual && !temaAtual.includes('Baseado nas seguintes informações pesquisadas')) {
-                temaInput.value = temaAtual + '\n\n' + data.resultado;
+            if (temaAtual) {
+                // Extrai o tema original (remove seções de pesquisa e transcrição anteriores)
+                let temaOriginal = temaAtual;
+                
+                // Remove seção de pesquisa anterior se existir
+                if (temaOriginal.includes('--- Informações pesquisadas ---')) {
+                    temaOriginal = temaOriginal.split('--- Informações pesquisadas ---')[0].trim();
+                }
+                
+                // Remove seção de transcrição se existir
+                if (temaOriginal.includes('--- Transcrição de áudio ---')) {
+                    temaOriginal = temaOriginal.split('--- Transcrição de áudio ---')[0].trim();
+                }
+                
+                // Adiciona a nova pesquisa ao tema original
+                temaInput.value = temaOriginal + '\n\n--- Informações pesquisadas ---\n\n' + resultadoPesquisa;
             } else {
-                temaInput.value = data.resultado;
+                // Se não tem tema, apenas adiciona a pesquisa
+                temaInput.value = '--- Informações pesquisadas ---\n\n' + resultadoPesquisa;
             }
             
             searchStatus.textContent = 'Pesquisa concluída!';
             searchStatus.className = 'tool-status success';
-            showMessage('Pesquisa concluída! Resultados adicionados ao campo de texto.', 'success');
+            showMessage('Pesquisa concluída! Informações adicionadas ao tema.', 'success');
             
             temaInput.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             temaInput.focus();
@@ -317,7 +343,31 @@ async function enviarAudio(audioBlob, mimeType) {
         }
         
         if (data.success && data.texto) {
-            temaInput.value = data.texto;
+            // Preserva o conteúdo existente e adiciona a transcrição
+            const temaAtual = temaInput.value.trim();
+            const textoTranscrito = data.texto.trim();
+            
+            if (temaAtual) {
+                // Extrai o tema original (remove seções de transcrição anteriores)
+                let temaOriginal = temaAtual;
+                
+                // Remove seção de transcrição anterior se existir
+                if (temaOriginal.includes('--- Transcrição de áudio ---')) {
+                    temaOriginal = temaOriginal.split('--- Transcrição de áudio ---')[0].trim();
+                }
+                
+                // Remove seção de pesquisa se existir (para manter apenas o tema original)
+                if (temaOriginal.includes('--- Informações pesquisadas ---')) {
+                    temaOriginal = temaOriginal.split('--- Informações pesquisadas ---')[0].trim();
+                }
+                
+                // Adiciona a nova transcrição ao tema original
+                temaInput.value = temaOriginal + '\n\n--- Transcrição de áudio ---\n\n' + textoTranscrito;
+            } else {
+                // Se não tem conteúdo, apenas adiciona a transcrição
+                temaInput.value = textoTranscrito;
+            }
+            
             recordingStatus.textContent = 'Áudio transcrito com sucesso!';
             recordingStatus.className = 'tool-status success';
             showMessage('Áudio transcrito com sucesso!', 'success');
@@ -363,19 +413,46 @@ form.addEventListener('submit', async function(e) {
     }, 100);
     
     try {
-        const payload = {
-            tema: tema,
-            incluir_hashtags: false
-        };
+        const formData = new FormData();
         
-        if (pesquisaResultado) {
-            payload.pesquisa_resultado = pesquisaResultado;
+        // Extrai o tema original (antes das seções de pesquisa/transcrição)
+        let temaOriginal = tema;
+        let pesquisaParaEnviar = null;
+        
+        // Se o tema contém seções separadas, extrai cada parte
+        if (tema.includes('--- Informações pesquisadas ---')) {
+            const partes = tema.split('--- Informações pesquisadas ---');
+            temaOriginal = partes[0].trim();
+            if (partes.length > 1) {
+                pesquisaParaEnviar = partes[1].trim();
+            }
+        }
+        
+        // Remove seção de transcrição se houver
+        if (temaOriginal.includes('--- Transcrição de áudio ---')) {
+            temaOriginal = temaOriginal.split('--- Transcrição de áudio ---')[0].trim();
+        }
+        
+        formData.append('tema', temaOriginal);
+        formData.append('incluir_hashtags', 'false');
+        
+        // Usa pesquisa do campo ou a variável pesquisaResultado
+        if (pesquisaParaEnviar) {
+            formData.append('pesquisa_resultado', pesquisaParaEnviar);
+        } else if (pesquisaResultado) {
+            formData.append('pesquisa_resultado', pesquisaResultado);
+        }
+        
+        // Adiciona imagens se houver
+        if (selectedFiles.length > 0) {
+            selectedFiles.forEach((file) => {
+                formData.append('imagens', file);
+            });
         }
         
         const response = await fetch('/api/v1/posts/gerar', {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify(payload)
+            body: formData
         });
         
         if (!response.ok) {
@@ -385,21 +462,34 @@ form.addEventListener('submit', async function(e) {
         const data = await response.json();
         
         if (data.success) {
-            resultContent.textContent = data.post;
+            // Exibe o texto do post
+            let html = '<div class="post-text">' + escapeHtml(data.post) + '</div>';
+            
+            // Exibe imagens se houver
+            if (data.imagens && data.imagens.length > 0) {
+                html += '<div class="post-images">';
+                data.imagens.forEach((imgBase64) => {
+                    html += `<img src="${imgBase64}" alt="Imagem do post" class="post-image">`;
+                });
+                html += '</div>';
+            }
+            
+            resultContent.innerHTML = html;
+            
             if (selectedFiles.length > 0) {
-                showMessage('Post gerado! ' + selectedFiles.length + ' imagem(ns) selecionada(s).', 'success');
+                showMessage('Post gerado! ' + selectedFiles.length + ' imagem(ns) anexada(s).', 'success');
             } else {
                 showMessage('Post gerado com sucesso!', 'success');
             }
             pesquisaResultado = null;
         } else {
             const errorMsg = data.error || 'Erro desconhecido';
-            resultContent.innerHTML = '<div class="error">Erro: ' + errorMsg + '</div>';
+            resultContent.innerHTML = '<div class="error">Erro: ' + escapeHtml(errorMsg) + '</div>';
             showMessage('Erro ao gerar post: ' + errorMsg, 'error');
         }
     } catch (error) {
         const errorMsg = error.message || 'Erro desconhecido';
-        resultContent.innerHTML = '<div class="error">Erro ao gerar post: ' + errorMsg + '</div>';
+        resultContent.innerHTML = '<div class="error">Erro ao gerar post: ' + escapeHtml(errorMsg) + '</div>';
         showMessage('Erro ao gerar post: ' + errorMsg, 'error');
     } finally {
         btnGerar.disabled = false;
@@ -407,33 +497,36 @@ form.addEventListener('submit', async function(e) {
     }
 });
 
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
 function copiarPost() {
-    const texto = resultContent.textContent;
-    if (texto && !texto.includes('Gerando') && !texto.includes('Erro')) {
-        navigator.clipboard.writeText(texto).then(() => {
-            showMessage('Post copiado!', 'success');
-        });
+    if (!resultContent) {
+        showMessage('Erro: elemento de resultado não encontrado!', 'error');
+        return;
+    }
+    const postText = resultContent.querySelector('.post-text');
+    if (postText) {
+        const texto = postText.textContent;
+        if (texto && !texto.includes('Gerando') && !texto.includes('Erro')) {
+            navigator.clipboard.writeText(texto).then(() => {
+                showMessage('Post copiado!', 'success');
+            }).catch(err => {
+                console.error('Erro ao copiar:', err);
+                showMessage('Erro ao copiar para a área de transferência', 'error');
+            });
+        } else {
+            showMessage('Nenhum post válido para copiar!', 'error');
+        }
     } else {
         showMessage('Nenhum post válido para copiar!', 'error');
     }
 }
 
-function copiarComoMarkdown() {
-    const texto = resultContent.textContent;
-    if (texto && !texto.includes('Gerando') && !texto.includes('Erro')) {
-        const markdown = '```\n' + texto + '\n```';
-        navigator.clipboard.writeText(markdown).then(() => {
-            showMessage('Post copiado como Markdown!', 'success');
-        });
-    } else {
-        showMessage('Nenhum post válido para copiar!', 'error');
-    }
-}
-
-function limparResultado() {
-    result.style.display = 'none';
-    resultContent.textContent = '';
-}
+// Funções removidas: copiarComoMarkdown e limparResultado não são mais necessárias
 
 function showMessage(msg, type) {
     const existingMessages = document.querySelectorAll('.message');
@@ -468,7 +561,89 @@ searchInput.addEventListener('keypress', function(e) {
     }
 });
 
+// Event listeners para botões
 document.addEventListener('DOMContentLoaded', function() {
     updateFileList();
     updateFileUploadArea();
+    
+    // Delegação de eventos no document
+    document.addEventListener('click', function(e) {
+        // Botão Copiar Post
+        const btnCopiarPost = e.target.closest('#btnCopiarPost');
+        if (btnCopiarPost) {
+            e.preventDefault();
+            e.stopPropagation();
+            copiarPost();
+            return;
+        }
+        
+        // Botão Pesquisar
+        const btnSearch = e.target.closest('#btnSearch');
+        if (btnSearch) {
+            e.preventDefault();
+            e.stopPropagation();
+            pesquisar();
+            return;
+        }
+        
+        // Botão Gravar
+        const btnRecord = e.target.closest('#btnRecord');
+        if (btnRecord) {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleRecording();
+            return;
+        }
+        
+        // Remover arquivo
+        const removeBtn = e.target.closest('.remove-file');
+        if (removeBtn) {
+            e.preventDefault();
+            e.stopPropagation();
+            const index = parseInt(removeBtn.getAttribute('data-index'));
+            removerArquivo(index);
+            return;
+        }
+    });
+    
+    // Listeners diretos como backup
+    setTimeout(function() {
+        const btnCopiarPost = document.getElementById('btnCopiarPost');
+        
+        if (btnCopiarPost) {
+            btnCopiarPost.onclick = function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                copiarPost();
+            };
+        }
+        
+        if (btnSearch) {
+            btnSearch.onclick = function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                pesquisar();
+            };
+        }
+        
+        if (btnRecord) {
+            btnRecord.onclick = function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                toggleRecording();
+            };
+        }
+        
+        if (fileList) {
+            fileList.addEventListener('click', function(e) {
+                const removeBtn = e.target.closest('.remove-file');
+                if (removeBtn) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const index = parseInt(removeBtn.getAttribute('data-index'));
+                    removerArquivo(index);
+                }
+            });
+        }
+    }, 200);
 });
