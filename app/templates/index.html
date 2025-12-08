@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LinkedIn Post Automator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-wrapper">
+        <header class="app-header">
+            <div class="header-content">
+                <h1 class="app-title">
+                    <svg class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                    LinkedIn Post Automator
+                </h1>
+                <p class="app-subtitle">Gere posts profissionais com IA</p>
+            </div>
+        </header>
+
+        <main class="app-main">
+            <div class="container">
+                <form id="postForm" class="post-form">
+                    <section class="form-section">
+                        <div class="section-header">
+                            <h2 class="section-title">Conteúdo do Post</h2>
+                            <p class="section-description">Descreva o tema ou use as ferramentas abaixo para enriquecer o conteúdo</p>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="tema" class="form-label">
+                                <svg class="label-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                </svg>
+                                Sobre o que você quer criar?
+                            </label>
+                            <textarea 
+                                id="tema" 
+                                name="tema" 
+                                rows="5" 
+                                class="form-textarea"
+                                placeholder="Ex: Quero criar um post sobre a importância da inteligência artificial no mercado de trabalho atual..."
+                                required></textarea>
+                            <div class="input-hint">Você pode digitar diretamente ou usar as ferramentas abaixo</div>
+                        </div>
+
+                        <div class="tools-grid">
+                            <div class="tool-card">
+                                <div class="tool-header">
+                                    <svg class="tool-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="11" cy="11" r="8"></circle>
+                                        <path d="M21 21l-4.35-4.35"></path>
+                                    </svg>
+                                    <h3 class="tool-title">Pesquisa Web</h3>
+                                </div>
+                                <p class="tool-description">Busque informações atualizadas sobre qualquer tópico</p>
+                                <div class="tool-input-group">
+                                    <input 
+                                        type="text" 
+                                        id="searchQuery" 
+                                        class="tool-input"
+                                        placeholder="Ex: IA no Brasil..."
+                                    >
+                                    <button type="button" class="btn btn-tool" id="btnSearch" onclick="pesquisar()">
+                                        <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <circle cx="11" cy="11" r="8"></circle>
+                                            <path d="M21 21l-4.35-4.35"></path>
+                                        </svg>
+                                        Pesquisar
+                                    </button>
+                                </div>
+                                <div id="searchStatus" class="tool-status"></div>
+                            </div>
+
+                            <div class="tool-card">
+                                <div class="tool-header">
+                                    <svg class="tool-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                                        <line x1="12" y1="19" x2="12" y2="23"></line>
+                                        <line x1="8" y1="23" x2="16" y2="23"></line>
+                                    </svg>
+                                    <h3 class="tool-title">Gravação de Áudio</h3>
+                                </div>
+                                <p class="tool-description">Fale sobre o post e converta automaticamente em texto</p>
+                                <div class="tool-actions">
+                                    <button type="button" class="btn btn-tool btn-record" id="btnRecord" onclick="toggleRecording()">
+                                        <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                                            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                                            <line x1="12" y1="19" x2="12" y2="23"></line>
+                                            <line x1="8" y1="23" x2="16" y2="23"></line>
+                                        </svg>
+                                        <span class="btn-text">Gravar Áudio</span>
+                                    </button>
+                                </div>
+                                <div id="recordingStatus" class="tool-status"></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="form-section">
+                        <div class="section-header">
+                            <h2 class="section-title">Mídia (Opcional)</h2>
+                        </div>
+                        <div class="form-group">
+                            <label for="fotos" class="form-label">
+                                <svg class="label-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                    <polyline points="21 15 16 10 5 21"></polyline>
+                                </svg>
+                                Imagens
+                            </label>
+                            <div class="file-upload-area" id="fileUploadArea">
+                                <input type="file" id="fotos" name="fotos" accept="image/*" multiple class="file-input">
+                                <div class="file-upload-content">
+                                    <svg class="file-upload-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="17 8 12 3 7 8"></polyline>
+                                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                                    </svg>
+                                    <span class="file-upload-text">Clique para selecionar ou arraste imagens aqui</span>
+                                    <span class="file-upload-hint">Múltiplas imagens suportadas</span>
+                                </div>
+                            </div>
+                            <div class="file-list" id="fileList"></div>
+                        </div>
+                    </section>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary btn-large" id="btnGerar">
+                            <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                            </svg>
+                            <span class="btn-text">Gerar Post</span>
+                        </button>
+                    </div>
+                </form>
+
+                <div class="result-panel" id="result" style="display: none;">
+                    <div class="result-header">
+                        <h2 class="result-title">
+                            <svg class="result-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                                <line x1="16" y1="13" x2="8" y2="13"></line>
+                                <line x1="16" y1="17" x2="8" y2="17"></line>
+                            </svg>
+                            Post Gerado
+                        </h2>
+                        <div class="result-actions">
+                            <button class="btn btn-secondary btn-icon" onclick="copiarPost()" title="Copiar texto">
+                                <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                </svg>
+                                Copiar
+                            </button>
+                            <button class="btn btn-secondary btn-icon" onclick="copiarComoMarkdown()" title="Copiar como Markdown">
+                                <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                    <polyline points="14 2 14 8 20 8"></polyline>
+                                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                                </svg>
+                                Markdown
+                            </button>
+                            <button class="btn btn-secondary btn-icon" onclick="limparResultado()" title="Limpar">
+                                <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                                Limpar
+                            </button>
+                        </div>
+                    </div>
+                    <div class="result-content" id="resultContent"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
