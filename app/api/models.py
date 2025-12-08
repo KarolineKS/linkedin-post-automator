@@ -1,57 +1,63 @@
 """
-Modelos Swagger para documentação da API.
+Modelos Pydantic para validação e documentação da API FastAPI.
 """
-from flask_restx import fields
+from typing import Optional
+from pydantic import BaseModel, Field
 
-from api import api
-
-# Modelo de erro comum
-error_response = api.model('ErrorResponse', {
-    'success': fields.Boolean(description='Indica se a operação foi bem-sucedida'),
-    'error': fields.String(description='Mensagem de erro')
-})
 
 # Modelos de Posts
-post_request = api.model('PostRequest', {
-    'tema': fields.String(
-        required=True,
-        description='Tema ou descrição do post',
-        example='Importância da IA no mercado de trabalho'
-    ),
-    'incluir_hashtags': fields.Boolean(
-        default=False,
-        description='Incluir hashtags relevantes no final do post'
-    ),
-    'pesquisa_resultado': fields.String(
-        required=False,
-        description='Resultado de pesquisa para usar como contexto (opcional)',
-        example='Baseado nas seguintes informações pesquisadas...'
-    )
-})
+class PostRequest(BaseModel):
+    """Modelo de requisição para gerar post"""
+    tema: str = Field(..., description="Tema ou descrição do post", example="Importância da IA no mercado de trabalho")
+    incluir_hashtags: bool = Field(default=False, description="Incluir hashtags relevantes no final do post")
+    pesquisa_resultado: Optional[str] = Field(default=None, description="Resultado de pesquisa para usar como contexto (opcional)", example="Baseado nas seguintes informações pesquisadas...")
 
-post_response = api.model('PostResponse', {
-    'success': fields.Boolean(description='Indica se a operação foi bem-sucedida'),
-    'post': fields.String(description='Post gerado'),
-    'tema': fields.String(description='Tema utilizado')
-})
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "tema": "Importância da IA no mercado de trabalho",
+                "incluir_hashtags": True,
+                "pesquisa_resultado": None
+            }
+        }
+
+
+class PostResponse(BaseModel):
+    """Modelo de resposta para post gerado"""
+    success: bool = Field(..., description="Indica se a operação foi bem-sucedida")
+    post: str = Field(..., description="Post gerado")
+    tema: str = Field(..., description="Tema utilizado")
+    imagens: Optional[list[str]] = Field(default=None, description="Lista de imagens em base64 (se houver)")
+
 
 # Modelos de Tools
-search_request = api.model('SearchRequest', {
-    'query': fields.String(
-        required=True,
-        description='Termo de busca',
-        example='desafio liga jovem'
-    )
-})
+class SearchRequest(BaseModel):
+    """Modelo de requisição para busca"""
+    query: str = Field(..., description="Termo de busca", example="desafio liga jovem")
 
-search_response = api.model('SearchResponse', {
-    'success': fields.Boolean(description='Indica se a operação foi bem-sucedida'),
-    'resultado': fields.String(description='Resultado da busca formatado'),
-    'query': fields.String(description='Query utilizada')
-})
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "query": "desafio liga jovem"
+            }
+        }
 
-transcription_response = api.model('TranscriptionResponse', {
-    'success': fields.Boolean(description='Indica se a operação foi bem-sucedida'),
-    'texto': fields.String(description='Texto transcrito do áudio')
-})
 
+class SearchResponse(BaseModel):
+    """Modelo de resposta para busca"""
+    success: bool = Field(..., description="Indica se a operação foi bem-sucedida")
+    resultado: str = Field(..., description="Resultado da busca formatado")
+    query: str = Field(..., description="Query utilizada")
+
+
+class TranscriptionResponse(BaseModel):
+    """Modelo de resposta para transcrição"""
+    success: bool = Field(..., description="Indica se a operação foi bem-sucedida")
+    texto: str = Field(..., description="Texto transcrito do áudio")
+
+
+# Modelo de erro comum
+class ErrorResponse(BaseModel):
+    """Modelo de resposta de erro"""
+    success: bool = Field(..., description="Indica se a operação foi bem-sucedida")
+    error: str = Field(..., description="Mensagem de erro")

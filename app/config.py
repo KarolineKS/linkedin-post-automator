@@ -15,10 +15,10 @@ class Config:
     GEMINI_API_KEY: Optional[str] = os.getenv("GEMINI_API_KEY")
     MODEL_ID: str = os.getenv("MODEL_ID")
     
-    # Flask
+    # FastAPI
     SECRET_KEY: str = os.getenv("SECRET_KEY", "dev-secret-key-change-in-production")
     PORT: int = int(os.getenv("PORT", 8080))
-    MAX_CONTENT_LENGTH: int = 16 * 1024 * 1024  # 16MB
+    MAX_UPLOAD_SIZE: int = 16 * 1024 * 1024  # 16MB
     
     @classmethod
     def validate(cls) -> None:
