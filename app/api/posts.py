@@ -30,9 +30,9 @@ router = APIRouter(prefix="/posts", tags=["Posts"])
 )
 async def gerar_post(
     tema: str = Form(...),
-    incluir_hashtags: str = Form("false"),
-    pesquisa_resultado: Optional[str] = Form(None),
-    imagens: Optional[List[UploadFile]] = File(None),
+    incluir_hashtags: str = Form(default="false"),
+    pesquisa_resultado: Optional[str] = Form(default=None),
+    imagens: Optional[List[UploadFile]] = File(default=None),
     team: Team = Depends(get_post_team)
 ) -> PostResponse:
     """
