@@ -453,10 +453,25 @@ form.addEventListener('submit', async function(e) {
         const response = await fetch('/api/v1/posts/gerar', {
             method: 'POST',
             body: formData
+            // Não definir Content-Type - o navegador define automaticamente com boundary para multipart/form-data
         });
         
         if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            let errorMessage = `Erro HTTP ${response.status}`;
+            try {
+                const errorData = await response.json();
+                if (errorData.detail) {
+                    errorMessage = Array.isArray(errorData.detail) 
+                        ? errorData.detail.map(e => e.msg || e).join(', ')
+                        : errorData.detail;
+                } else if (errorData.message) {
+                    errorMessage = errorData.message;
+                }
+            } catch (e) {
+                // Se não conseguir parsear JSON, usa a mensagem padrão
+                errorMessage = `Erro ${response.status}: ${response.statusText}`;
+            }
+            throw new Error(errorMessage);
         }
         
         const data = await response.json();
